@@ -19,6 +19,8 @@ class HopeChess:
             "R": 500, "Q": 900, "K": 20000
         }
 
+        self.move_history = []
+
     def print_board(self):
         symbols = {
             "r": "♜", "n": "♞", "b": "♝",
@@ -36,7 +38,7 @@ class HopeChess:
             for col in range(8):
                 print(symbols[self.board[row][col]], end="  ")
 
-            print("  " + str(8 - row))
+            print()
 
         print("\n    a  b  c  d  e  f  g  h")
 
@@ -94,7 +96,6 @@ class HopeChess:
         if kind == "P":
             direction = -1 if white else 1
             start_row = 6 if white else 1
-
             next_row = row + direction
 
             if self.inside_board(next_row, col):
@@ -159,26 +160,79 @@ class HopeChess:
 
         return moves
 
+    def make_move(self, start, end):
+        start_row, start_col = start
+        end_row, end_col = end
+
+        piece = self.board[start_row][start_col]
+
+        if piece == ".":
+            print("There is no piece on the starting square.")
+            return False
+
+        if end not in self.get_moves(start_row, start_col):
+            print("Invalid move.")
+            return False
+
+        captured_piece = self.board[end_row][end_col]
+
+        self.move_history.append({
+            "start": start,
+            "end": end,
+            "piece": piece,
+            "captured": captured_piece,
+            "previous_turn": self.white_to_move
+        })
+
+        self.board[end_row][end_col] = piece
+        self.board[start_row][start_col] = "."
+
+        self.white_to_move = not self.white_to_move
+
+        return True
+
+    def undo_move(self):
+        if not self.move_history:
+            print("There is no move to undo.")
+            return False
+
+        move = self.move_history.pop()
+
+        start_row, start_col = move["start"]
+        end_row, end_col = move["end"]
+
+        self.board[start_row][start_col] = move["piece"]
+        self.board[end_row][end_col] = move["captured"]
+
+        self.white_to_move = move["previous_turn"]
+
+        return True
+
     def start(self):
         print("=" * 35)
         print("       HOPECHESS ENGINE")
-        print("          VERSION 0.3")
+        print("          VERSION 0.4")
         print("=" * 35)
 
+        print("\nINITIAL POSITION")
         self.print_board()
 
-        print("Material evaluation:", self.evaluate_material())
-        print("\nWhite pawn moves:")
+        print("\nMaking move: e2 to e4")
 
-        for move in self.get_moves(6, 4):
-            print(move)
+        if self.make_move((6, 4), (4, 4)):
+            self.print_board()
+            print("Material evaluation:", self.evaluate_material())
 
-        print("\nKnight moves:")
+        print("\nUndoing move...")
 
-        for move in self.get_moves(7, 6):
-            print(move)
+        if self.undo_move():
+            self.print_board()
+            print("Material evaluation:", self.evaluate_material())
+
+        print("\nMove and undo test completed!")
 
 
 if __name__ == "__main__":
     engine = HopeChess()
     engine.start()
+
